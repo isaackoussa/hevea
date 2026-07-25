@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEVEA — Suivi Mensuel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<meta name="theme-color" content="#1C1712">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1C1712;
+    --panel:#28211A;
+    --panel-2:#332A20;
+    --border:rgba(47,184,166,0.20);
+    --rubber:#2FB8A6;
+    --rubber-deep:#1D7F72;
+    --amber:#E0A73B;
+    --income:#4CAF7D;
+    --expense:#D65A45;
+    --text:#F2ECE3;
+    --text-soft:#A69783;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:32px 20px 70px;}
+
+  header{margin-bottom:24px;}
+  .plaque{
+    display:inline-block;
+    background:var(--rubber);
+    color:#1C1712;
+    font-family:'Bungee', cursive;
+    font-size:clamp(20px,5vw,30px);
+    padding:12px 22px;
+    border-radius:4px;
+    transform:rotate(-1deg);
+    box-shadow:0 6px 16px rgba(0,0,0,0.4);
+    margin-bottom:10px;
+  }
+  .subtitle{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.1em;
+    text-transform:uppercase;
+    color:var(--text-soft);
+    margin:0;
+  }
+
+  .dashboard{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));
+    gap:12px;
+    margin:24px 0 28px;
+  }
+  .dash-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:16px 16px;
+  }
+  .dash-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--text-soft);
+    margin:0 0 6px;
+  }
+  .dash-value{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:20px;
+    margin:0;
+  }
+  .dash-value.income{color:var(--income);}
+  .dash-value.expense{color:var(--expense);}
+  .dash-value.leaf{color:var(--rubber);}
+  .dash-value.amber{color:var(--amber);}
+  .dash-sub{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--text-soft);
+    margin:4px 0 0;
+  }
+
+  .tabs{
+    display:flex;
+    gap:0;
+    border-bottom:1px solid var(--border);
+    margin-bottom:22px;
+    overflow-x:auto;
+  }
+  .tab{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    padding:10px 16px;
+    cursor:pointer;
+    background:transparent;
+    border:none;
+    color:var(--text-soft);
+    white-space:nowrap;
+    border-bottom:2px solid transparent;
+  }
+  .tab.active{color:var(--rubber);border-bottom-color:var(--rubber);}
+
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .month-select{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+  }
+  input[type="month"], input[type="date"]{
+    font-family:'JetBrains Mono', monospace;
+    font-size:14px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:9px 12px;
+    border-radius:6px;
+  }
+  .month-total{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--text-soft);
+  }
+  .month-total b{color:var(--expense);}
+
+  .charge-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:12px;
+    margin-bottom:10px;
+  }
+  .charge-row{
+    display:grid;
+    grid-template-columns:130px 1fr 32px;
+    gap:8px;
+    align-items:center;
+    margin-bottom:8px;
+  }
+  .charge-row:last-child{margin-bottom:0;}
+  .charge-card input[type="number"]{color:var(--expense);}
+  .row-remove{
+    background:transparent;
+    border:none;
+    color:var(--expense);
+    cursor:pointer;
+    font-size:18px;
+    padding:0;
+  }
+
+  .section-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--text-soft);
+    margin:28px 0 14px;
+  }
+  .section-label:first-child{margin-top:0;}
+
+  select, input[type="text"], input[type="number"]{
+    font-family:'Inter', sans-serif;
+    font-size:13.5px;
+    background:var(--panel);
+    border:1px solid var(--border);
+    color:var(--text);
+    padding:9px 10px;
+    border-radius:6px;
+    width:100%;
+  }
+  input[type="number"]{ font-family:'JetBrains Mono', monospace; }
+
+  .mois-card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:18px;
+  }
+  .mois-card-title{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--rubber);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin:0 0 14px;
+  }
+  .field-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .mini-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--text-soft);
+    display:block;
+    margin-bottom:4px;
+  }
+  .readout-box{
+    background:var(--panel-2);
+    border-radius:8px;
+    padding:14px 16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:6px;
+  }
+  .readout-box + .readout-box{ margin-top:8px; }
+  .readout-label{
+    font-size:13px;
+    color:var(--text-soft);
+  }
+  .readout-val{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:16px;
+  }
+  .readout-val.income{color:var(--income);}
+  .readout-val.expense{color:var(--expense);}
+  .readout-val.leaf{color:var(--rubber);}
+
+  .chart{
+    display:flex;
+    align-items:flex-end;
+    gap:6px;
+    height:120px;
+    margin-bottom:8px;
+    padding:0 2px;
+  }
+  .bar-wrap{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:flex-end;
+    height:100%;
+  }
+  .bar{
+    width:100%;
+    max-width:26px;
+    background:linear-gradient(180deg, var(--rubber), var(--rubber-deep));
+    border-radius:4px 4px 0 0;
+    min-height:2px;
+  }
+  .bar.alt{
+    background:linear-gradient(180deg, var(--amber), #A9781F);
+  }
+  .bar-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:9px;
+    color:var(--text-soft);
+    margin-top:6px;
+    writing-mode:vertical-rl;
+    text-orientation:mixed;
+  }
+
+  .reconcile-box{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:18px 18px;
+    margin-bottom:12px;
+  }
+  .reconcile-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:12px;
+    margin-bottom:14px;
+  }
+  .reconcile-row:last-child{margin-bottom:0;}
+  .reconcile-row label{
+    font-size:13.5px;
+    color:var(--text-soft);
+  }
+  .reconcile-hint{
+    font-size:11px;
+    color:var(--text-soft);
+    opacity:0.7;
+    font-weight:400;
+  }
+  .ecart{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:14px;
+  }
+  .ecart.ok{color:var(--income);}
+  .ecart.bad{color:var(--expense);}
+
+  .log-row{
+    display:grid;
+    grid-template-columns:80px 1fr auto;
+    gap:10px;
+    padding:11px 4px;
+    border-bottom:1px solid var(--border);
+    align-items:center;
+    font-size:13px;
+  }
+  .log-date{font-family:'JetBrains Mono', monospace;font-size:11.5px;color:var(--text-soft);}
+  .log-amount{font-family:'JetBrains Mono', monospace;font-weight:600;}
+  .log-amount.income{color:var(--income);}
+  .log-amount.expense{color:var(--expense);}
+  .log-amount.leaf{color:var(--rubber);}
+
+  .empty{
+    text-align:center;
+    padding:30px 10px;
+    color:var(--text-soft);
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+  }
+  button.addbtn{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    border:1px dashed var(--rubber);
+    background:transparent;
+    color:var(--rubber);
+    padding:9px 14px;
+    border-radius:6px;
+    cursor:pointer;
+    margin-top:4px;
+  }
+  button.addbtn:hover{background:rgba(201,128,61,0.1);}
+
+  footer{
+    text-align:center;
+    margin-top:40px;
+    padding-top:18px;
+    border-top:1px solid var(--border);
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px;
+    color:var(--text-soft);
+    letter-spacing:0.06em;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="plaque">HEVEA 🌳</div>
+    <p class="subtitle">Suivi mensuel — ventes &amp; charges hévéa</p>
+  </header>
+
+  <div class="dashboard" id="dashboard"></div>
+
+  <div class="tabs">
+    <button class="tab active" data-view="suivi">📅 Ventes</button>
+    <button class="tab" data-view="charges">🧾 Charges</button>
+    <button class="tab" data-view="todos">✅ À faire</button>
+    <button class="tab" data-view="caisse">💰 Caisse</button>
+    <button class="tab" data-view="historique">📜 Historique</button>
+  </div>
+
+  <div class="view active" id="view-suivi">
+    <div class="month-select">
+      <input type="month" class="mois-picker" id="mpSuivi">
+    </div>
+
+    <div class="mois-card" id="moisCard"></div>
+  </div>
+
+  <div class="view" id="view-charges">
+    <div class="month-select">
+      <input type="month" class="mois-picker" id="mpCharges">
+      <span class="month-total" id="chargesTotalLabel"></span>
+    </div>
+    <p class="section-label">Charges du mois</p>
+    <div id="chargesList"></div>
+    <button class="addbtn" id="btnAddCharge">+ Ajouter une charge</button>
+  </div>
+
+  <div class="view" id="view-todos">
+    <p class="section-label">Choses à faire</p>
+    <div class="reconcile-box">
+      <div class="reconcile-row" style="margin-bottom:0;">
+        <label>Somme des montants indiqués<br><span class="reconcile-hint">Juste pour toi — n'affecte pas la caisse ni les autres calculs</span></label>
+        <span class="ecart" id="totalTodos">0</span>
+      </div>
+    </div>
+    <div id="todosList"></div>
+    <button class="addbtn" id="btnAddTodo">+ Ajouter une chose à faire</button>
+  </div>
+
+  <div class="view" id="view-caisse">
+    <p class="section-label">Montant dans la caisse</p>
+    <div class="reconcile-box">
+      <div class="reconcile-row">
+        <label>Cumul de tous les mois<br><span class="reconcile-hint">= toutes les ventes − toutes les charges, depuis le début</span></label>
+        <span class="ecart" id="soldeTheorique">0</span>
+      </div>
+      <div class="reconcile-row">
+        <label>Marge du mois affiché<br><span class="reconcile-hint">Ventes − charges, uniquement pour le mois en cours</span></label>
+        <span class="ecart" id="margeDuMois">0</span>
+      </div>
+    </div>
+
+    <p class="section-label">Ventes (12 derniers mois)</p>
+    <div class="chart" id="chartVentes"></div>
+
+    <p class="section-label">Quantité vendue en kg (12 derniers mois)</p>
+    <div class="chart" id="chartQuantite"></div>
+
+    <p class="section-label">💾 Sauvegarde locale (en plus de la synchro automatique)</p>
+    <div class="reconcile-box" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+      <button class="addbtn" id="btnExport" style="margin-top:0;">⬇ Exporter mes données (JSON)</button>
+      <button class="addbtn" id="btnImport" style="margin-top:0;">⬆ Importer une sauvegarde</button>
+      <input type="file" id="fileImport" accept="application/json" style="display:none;">
+    </div>
+  </div>
+
+  <div class="view" id="view-historique">
+    <p class="section-label">Historique mensuel complet</p>
+    <div id="historiqueList"></div>
+  </div>
+
+  <footer>HEVEA — UN MOIS, UNE LIGNE, UNE VUE CLAIRE</footer>
+</div>
+
+<script>
+let data = {
+  mois: {},   // { "2026-07": { quantite, prixKg } }
+  charges: [], // { id, date, libelle, montant }
+  todos: []   // { id, texte, montant, fait } — indépendant du reste, purement indicatif
+};
+
+function migrateData(){
+  if(!data.mois || typeof data.mois !== 'object') data.mois = {};
+  if(!Array.isArray(data.charges)) data.charges = [];
+  if(!Array.isArray(data.todos)) data.todos = [];
+  Object.values(data.mois).forEach(m=>{ delete m.charges; }); // ancien champ, migré vers data.charges au besoin
+}
+migrateData();
+
+function genId(){
+  return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+}
+function todayMonthKey(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+function todayDateKey(){
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+let moisCourant = todayMonthKey();
+function monthOf(dateStr){ return (dateStr||'').slice(0,7); }
+function formatFCFA(n){
+  return Number(n||0).toLocaleString('fr-FR') + ' FCFA';
+}
+function libelleMois(mk){
+  const [y,m] = mk.split('-');
+  const noms = ['Janv','Févr','Mars','Avr','Mai','Juin','Juil','Août','Sept','Oct','Nov','Déc'];
+  return `${noms[Number(m)-1]} ${y}`;
+}
+function ensureMois(mk){
+  if(!data.mois[mk]) data.mois[mk] = { quantite: 0, prixKg: 0 };
+  return data.mois[mk];
+}
+function montantVentesMois(mk){
+  const m = data.mois[mk];
+  if(!m) return 0;
+  return (Number(m.quantite)||0) * (Number(m.prixKg)||0);
+}
+function chargesMois(mk){
+  return data.charges
+    .filter(c=>monthOf(c.date)===mk)
+    .reduce((a,c)=>a+(Number(c.montant)||0), 0);
+}
+function margeMois(mk){
+  return montantVentesMois(mk) - chargesMois(mk);
+}
+function totalGlobal(){
+  let ventes = 0;
+  Object.keys(data.mois).forEach(mk=>{ ventes += montantVentesMois(mk); });
+  const charges = data.charges.reduce((a,c)=>a+(Number(c.montant)||0), 0);
+  return { ventes, charges };
+}
+
+// --- Persistence (synchronisée entre appareils via Netlify) ---
+async function loadData(){
+  try{
+    const res = await fetch('/.netlify/functions/hevea-data');
+    if(res.ok){
+      const json = await res.json();
+      if(json && json.value){
+        data = JSON.parse(json.value);
+        migrateData();
+      }
+    }
+  } catch(e){ /* premier usage : valeurs par défaut */ }
+}
+async function saveData(){
+  try{
+    await fetch('/.netlify/functions/hevea-data', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: JSON.stringify(data) })
+    });
+  } catch(e){ console.error('Erreur de sauvegarde', e); }
+}
+let saveTimeout = null;
+let saveStatusTimeout = null;
+function scheduleSave(){
+  showSaveStatus('En attente…');
+  if(saveTimeout) clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(async ()=>{
+    await saveData();
+    showSaveStatus('Enregistré ✓', true);
+  }, 700);
+}
+function showSaveStatus(text, autoHide){
+  let el = document.getElementById('saveStatus');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'saveStatus';
+    el.style.cssText = 'position:fixed;bottom:16px;right:16px;background:var(--panel);border:1px solid var(--border);color:var(--text-soft);font-family:JetBrains Mono, monospace;font-size:11px;padding:8px 12px;border-radius:6px;z-index:2000;opacity:0.9;';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.style.display = 'block';
+  if(saveStatusTimeout) clearTimeout(saveStatusTimeout);
+  if(autoHide){
+    saveStatusTimeout = setTimeout(()=>{ el.style.display = 'none'; }, 1500);
+  }
+}
+
+// --- Dashboard ---
+function renderDashboard(){
+  const g = totalGlobal();
+  const solde = g.ventes - g.charges;
+  const mk = moisCourant;
+  const ventesMois = montantVentesMois(mk);
+  const chMois = chargesMois(mk);
+  const dash = document.getElementById('dashboard');
+  dash.innerHTML = `
+    <div class="dash-card">
+      <p class="dash-label">Solde en caisse</p>
+      <p class="dash-value ${solde>=0?'income':'expense'}">${formatFCFA(solde)}</p>
+    </div>
+    <div class="dash-card">
+      <p class="dash-label">Ventes ce mois</p>
+      <p class="dash-value income">${formatFCFA(ventesMois)}</p>
+    </div>
+    <div class="dash-card">
+      <p class="dash-label">Charges ce mois</p>
+      <p class="dash-value expense">${formatFCFA(chMois)}</p>
+    </div>
+    <div class="dash-card">
+      <p class="dash-label">Total tous les mois</p>
+      <p class="dash-value leaf">${formatFCFA(g.ventes)}</p>
+      <p class="dash-sub">ventes cumulées depuis le début</p>
+    </div>
+  `;
+}
+
+// --- Ventes du mois ---
+function renderMoisCard(){
+  const mk = moisCourant;
+  const m = ensureMois(mk);
+  const card = document.getElementById('moisCard');
+  const montant = montantVentesMois(mk);
+  const marge = margeMois(mk);
+  card.innerHTML = `
+    <p class="mois-card-title">${libelleMois(mk)}</p>
+    <div class="field-grid">
+      <div>
+        <span class="mini-label">Quantité vendue (kg)</span>
+        <input type="number" id="f-quantite" placeholder="0" value="${m.quantite || ''}">
+      </div>
+      <div>
+        <span class="mini-label">Prix moyen / kg (FCFA)</span>
+        <input type="number" id="f-prix" placeholder="0" value="${m.prixKg || ''}">
+      </div>
+    </div>
+    <div class="readout-box">
+      <span class="readout-label">Montant des ventes</span>
+      <span class="readout-val income" id="ro-montant">${formatFCFA(montant)}</span>
+    </div>
+    <div class="readout-box">
+      <span class="readout-label">Marge du mois</span>
+      <span class="readout-val ${marge>=0?'leaf':'expense'}" id="ro-marge">${formatFCFA(marge)}</span>
+    </div>
+  `;
+
+  const refresh = ()=>{
+    document.getElementById('ro-montant').textContent = formatFCFA(montantVentesMois(mk));
+    const mg = margeMois(mk);
+    const roMarge = document.getElementById('ro-marge');
+    roMarge.textContent = formatFCFA(mg);
+    roMarge.className = 'readout-val ' + (mg>=0?'leaf':'expense');
+    scheduleSave();
+    renderDashboard();
+  };
+  document.getElementById('f-quantite').addEventListener('input', (e)=>{ m.quantite = Number(e.target.value)||0; refresh(); });
+  document.getElementById('f-prix').addEventListener('input', (e)=>{ m.prixKg = Number(e.target.value)||0; refresh(); });
+}
+
+// --- Charges (séparées, libellé libre) ---
+function chargesDuMois(mk){
+  return data.charges
+    .map((c, idx)=>({ c, idx }))
+    .filter(({c})=>monthOf(c.date)===mk);
+}
+function renderCharges(){
+  const mk = moisCourant;
+  const list = document.getElementById('chargesList');
+  const items = chargesDuMois(mk);
+  document.getElementById('chargesTotalLabel').innerHTML = `<b>${formatFCFA(chargesMois(mk))}</b> de charges ce mois-ci`;
+  if(items.length === 0){
+    list.innerHTML = `<div class="empty">Aucune charge ce mois-ci.</div>`;
+    return;
+  }
+  list.innerHTML = items.map(({c, idx})=>`
+    <div class="charge-card" data-idx="${idx}">
+      <div class="charge-row">
+        <input type="date" class="c-date" value="${c.date || ''}">
+        <input type="text" class="c-libelle" placeholder="Écris ce que c'est (ex : main d'œuvre, produit, transport…)" value="${c.libelle || ''}">
+        <button class="row-remove" title="Supprimer">✕</button>
+      </div>
+      <div class="charge-row" style="grid-template-columns:1fr;">
+        <input type="number" class="c-montant" placeholder="Montant (FCFA)" value="${c.montant || ''}">
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.charge-card').forEach(card=>{
+    const idx = Number(card.getAttribute('data-idx'));
+    const c = data.charges[idx];
+    card.querySelector('.c-date').addEventListener('change', async (e)=>{
+      c.date = e.target.value;
+      await saveData();
+      renderCharges(); renderDashboard(); renderMoisCard();
+    });
+    card.querySelector('.c-libelle').addEventListener('input', (e)=>{ c.libelle = e.target.value; scheduleSave(); });
+    card.querySelector('.c-montant').addEventListener('input', (e)=>{
+      c.montant = Number(e.target.value)||0;
+      scheduleSave();
+      document.getElementById('chargesTotalLabel').innerHTML = `<b>${formatFCFA(chargesMois(mk))}</b> de charges ce mois-ci`;
+      renderDashboard();
+      renderMoisCard();
+    });
+    card.querySelector('.row-remove').addEventListener('click', async ()=>{
+      data.charges.splice(idx, 1);
+      await saveData();
+      renderCharges(); renderDashboard(); renderMoisCard();
+    });
+  });
+}
+async function addCharge(){
+  const mk = moisCourant;
+  const date = (mk === todayMonthKey()) ? todayDateKey() : mk + '-01';
+  data.charges.push({ id: genId(), date, libelle: '', montant: 0 });
+  await saveData();
+  renderCharges();
+}
+
+// --- À faire (indépendant, purement indicatif) ---
+function totalTodos(){
+  return data.todos.reduce((a,t)=>a+(Number(t.montant)||0), 0);
+}
+function renderTodos(){
+  document.getElementById('totalTodos').textContent = formatFCFA(totalTodos());
+  const list = document.getElementById('todosList');
+  if(data.todos.length === 0){
+    list.innerHTML = `<div class="empty">Rien pour l'instant. Ajoute ta première chose à faire !</div>`;
+    return;
+  }
+  list.innerHTML = data.todos.map((t, idx)=>`
+    <div class="charge-card" data-idx="${idx}">
+      <div class="charge-row" style="grid-template-columns:24px 1fr 32px;">
+        <input type="checkbox" class="t-fait" ${t.fait?'checked':''}>
+        <input type="text" class="t-texte" placeholder="Ce qu'il faut faire…" style="${t.fait?'text-decoration:line-through;opacity:0.6;':''}" value="${t.texte || ''}">
+        <button class="row-remove" title="Supprimer">✕</button>
+      </div>
+      <div class="charge-row" style="grid-template-columns:1fr;">
+        <input type="number" class="t-montant" placeholder="Montant estimé (FCFA, facultatif)" value="${t.montant || ''}">
+      </div>
+    </div>
+  `).join('');
+
+  list.querySelectorAll('.charge-card').forEach(card=>{
+    const idx = Number(card.getAttribute('data-idx'));
+    const t = data.todos[idx];
+    card.querySelector('.t-fait').addEventListener('change', async (e)=>{
+      t.fait = e.target.checked;
+      await saveData();
+      renderTodos();
+    });
+    card.querySelector('.t-texte').addEventListener('input', (e)=>{ t.texte = e.target.value; scheduleSave(); });
+    card.querySelector('.t-montant').addEventListener('input', (e)=>{
+      t.montant = Number(e.target.value)||0;
+      scheduleSave();
+      document.getElementById('totalTodos').textContent = formatFCFA(totalTodos());
+    });
+    card.querySelector('.row-remove').addEventListener('click', async ()=>{
+      data.todos.splice(idx, 1);
+      await saveData();
+      renderTodos();
+    });
+  });
+}
+async function addTodo(){
+  data.todos.push({ id: genId(), texte: '', montant: 0, fait: false });
+  await saveData();
+  renderTodos();
+}
+
+// --- Caisse ---
+function renderReconciliation(){
+  const g = totalGlobal();
+  const solde = g.ventes - g.charges;
+  const el = document.getElementById('soldeTheorique');
+  el.textContent = formatFCFA(solde);
+  el.className = 'ecart ' + (solde>=0?'ok':'bad');
+
+  const mk = moisCourant;
+  const mg = margeMois(mk);
+  const el2 = document.getElementById('margeDuMois');
+  el2.textContent = formatFCFA(mg);
+  el2.className = 'ecart ' + (mg>=0?'ok':'bad');
+}
+function derniers12Mois(){
+  const now = new Date();
+  const months = [];
+  for(let i=11; i>=0; i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    months.push(`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`);
+  }
+  return months;
+}
+function renderCharts(){
+  const months = derniers12Mois();
+
+  const chartV = document.getElementById('chartVentes');
+  const totalsV = months.map(mk=>montantVentesMois(mk));
+  const maxV = Math.max(...totalsV, 1);
+  chartV.innerHTML = months.map((mk,i)=>{
+    const [y,mo] = mk.split('-');
+    const h = Math.max(2, Math.round((totalsV[i]/maxV)*100));
+    return `<div class="bar-wrap">
+      <div class="bar" style="height:${h}px" title="${formatFCFA(totalsV[i])}"></div>
+      <div class="bar-label">${mo}/${y.slice(2)}</div>
+    </div>`;
+  }).join('');
+
+  const chartQ = document.getElementById('chartQuantite');
+  const totalsQ = months.map(mk=> Number((data.mois[mk]||{}).quantite) || 0);
+  const maxQ = Math.max(...totalsQ, 1);
+  chartQ.innerHTML = months.map((mk,i)=>{
+    const [y,mo] = mk.split('-');
+    const h = Math.max(2, Math.round((totalsQ[i]/maxQ)*100));
+    return `<div class="bar-wrap">
+      <div class="bar alt" style="height:${h}px" title="${totalsQ[i].toLocaleString('fr-FR')} kg"></div>
+      <div class="bar-label">${mo}/${y.slice(2)}</div>
+    </div>`;
+  }).join('');
+}
+
+// --- Historique ---
+function renderHistorique(){
+  const list = document.getElementById('historiqueList');
+  const moisAvecVentes = Object.keys(data.mois).filter(mk=> (Number(data.mois[mk].quantite)||0) > 0);
+  const moisAvecCharges = [...new Set(data.charges.map(c=>monthOf(c.date)).filter(Boolean))];
+  const moisTries = [...new Set([...moisAvecVentes, ...moisAvecCharges])].sort((a,b)=> a < b ? 1 : -1);
+  if(moisTries.length === 0){
+    list.innerHTML = `<div class="empty">Aucune donnée enregistrée pour l'instant.</div>`;
+    return;
+  }
+  list.innerHTML = moisTries.map(mk=>{
+    const m = data.mois[mk] || { quantite: 0, prixKg: 0 };
+    const montant = montantVentesMois(mk);
+    const ch = chargesMois(mk);
+    const marge = margeMois(mk);
+    return `
+    <div class="log-row">
+      <div class="log-date">${libelleMois(mk)}</div>
+      <div>${(Number(m.quantite)||0).toLocaleString('fr-FR')} kg × ${(Number(m.prixKg)||0).toLocaleString('fr-FR')} FCFA/kg → <span class="log-amount income">${formatFCFA(montant)}</span> · charges <span class="log-amount expense">${formatFCFA(ch)}</span></div>
+      <div class="log-amount leaf">${formatFCFA(marge)}</div>
+    </div>
+  `;
+  }).join('');
+}
+
+// --- Sauvegarde locale manuelle (export/import JSON) ---
+function exportData(){
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const d = new Date();
+  const stamp = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `hevea-sauvegarde-${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+function triggerImport(){
+  document.getElementById('fileImport').click();
+}
+async function handleImportFile(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  try{
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    if(!confirm('Importer ce fichier va REMPLACER toutes tes données actuelles par celles de la sauvegarde. Continuer ?')){
+      e.target.value = '';
+      return;
+    }
+    data = parsed;
+    migrateData();
+    await saveData();
+    renderDashboard();
+    renderMoisCard();
+    const activeTab = document.querySelector('.tab.active');
+    if(activeTab){
+      const v = activeTab.getAttribute('data-view');
+      if(v === 'charges'){ renderCharges(); }
+      if(v === 'todos'){ renderTodos(); }
+      if(v === 'caisse'){ renderCharts(); renderReconciliation(); }
+      if(v === 'historique'){ renderHistorique(); }
+    }
+    showSaveStatus('Import réussi ✓', true);
+  } catch(err){
+    alert("Ce fichier n'est pas une sauvegarde JSON valide.");
+  }
+  e.target.value = '';
+}
+
+// --- Navigation ---
+function switchView(viewName){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.getAttribute('data-view')===viewName));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+viewName).classList.add('active');
+  if(viewName === 'charges'){ renderCharges(); }
+  if(viewName === 'todos'){ renderTodos(); }
+  if(viewName === 'caisse'){ renderCharts(); renderReconciliation(); }
+  if(viewName === 'historique'){ renderHistorique(); }
+}
+
+async function init(){
+  await loadData();
+
+  document.querySelectorAll('.mois-picker').forEach(p=>{
+    p.value = moisCourant;
+    p.addEventListener('change', ()=>{
+      moisCourant = p.value || todayMonthKey();
+      document.querySelectorAll('.mois-picker').forEach(x=>{ x.value = moisCourant; });
+      renderMoisCard();
+      renderCharges();
+      renderDashboard();
+      const activeTab = document.querySelector('.tab.active');
+      if(activeTab && activeTab.getAttribute('data-view')==='caisse'){ renderReconciliation(); }
+    });
+  });
+
+  renderDashboard();
+  renderMoisCard();
+
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.addEventListener('click', ()=>switchView(t.getAttribute('data-view')));
+  });
+  document.getElementById('btnAddCharge').addEventListener('click', addCharge);
+  document.getElementById('btnAddTodo').addEventListener('click', addTodo);
+  document.getElementById('btnExport').addEventListener('click', exportData);
+  document.getElementById('btnImport').addEventListener('click', triggerImport);
+  document.getElementById('fileImport').addEventListener('change', handleImportFile);
+
+  async function refreshFromServer(){
+    const active = document.activeElement;
+    const enTrainDeSaisir = active && (active.tagName === 'INPUT' || active.tagName === 'SELECT');
+    if(enTrainDeSaisir) return;
+
+    await loadData();
+    renderDashboard();
+    renderMoisCard();
+    const activeTab = document.querySelector('.tab.active');
+    if(activeTab){
+      const v = activeTab.getAttribute('data-view');
+      if(v === 'charges'){ renderCharges(); }
+      if(v === 'todos'){ renderTodos(); }
+      if(v === 'caisse'){ renderCharts(); renderReconciliation(); }
+      if(v === 'historique'){ renderHistorique(); }
+    }
+  }
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'visible') refreshFromServer();
+  });
+  setInterval(refreshFromServer, 15000);
+}
+
+init();
+</script>
+</body>
+</html>
