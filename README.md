@@ -1,6 +1,6 @@
 # HEVEA — Suivi Mensuel (synchronisé entre appareils)
 
-Suivi des ventes et charges de l'hévéa, saisi mois par mois (pas de transactions journalières) : quantité vendue (kg), prix moyen au kg, montant calculé automatiquement, charges du mois, marge calculée automatiquement.
+Suivi des ventes et charges de l'hévéa, saisi mois par mois : une ou plusieurs ventes dans le mois (date, quantité en kg, prix au kg), totaux et prix moyen pondéré calculés automatiquement, charges du mois, marge calculée automatiquement.
 
 ## Onglets
 - **📅 Suivi mensuel** : un mois à la fois via le sélecteur, avec quantité/prix/charges et les totaux calculés
