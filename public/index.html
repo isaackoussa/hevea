@@ -154,6 +154,40 @@
   }
   .charge-row:last-child{margin-bottom:0;}
   .charge-card input[type="number"]{color:var(--expense);}
+  .vente-card{
+    background:var(--panel-2);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px;
+    margin-bottom:10px;
+  }
+  .vente-head{
+    display:grid;
+    grid-template-columns:1fr auto 28px;
+    gap:8px;
+    align-items:center;
+    margin-bottom:8px;
+  }
+  .vente-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--rubber);
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+  }
+  .vente-sous-total{
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    font-weight:600;
+    color:var(--income);
+  }
+  .vente-card .field-grid{margin-bottom:0;}
+  .vente-card .v-date{margin-bottom:8px;}
+  .log-sub{
+    font-size:11.5px;
+    color:var(--text-soft);
+    margin-top:3px;
+  }
   .row-remove{
     background:transparent;
     border:none;
@@ -436,7 +470,7 @@
 
 <script>
 let data = {
-  mois: {},   // { "2026-07": { quantite, prixKg } }
+  mois: {},   // { "2026-07": { ventes: [ { id, date, quantite, prixKg } ] } }
   charges: [], // { id, date, libelle, montant }
   todos: []   // { id, texte, montant, fait } — indépendant du reste, purement indicatif
 };
@@ -445,9 +479,19 @@ function migrateData(){
   if(!data.mois || typeof data.mois !== 'object') data.mois = {};
   if(!Array.isArray(data.charges)) data.charges = [];
   if(!Array.isArray(data.todos)) data.todos = [];
-  Object.values(data.mois).forEach(m=>{ delete m.charges; }); // ancien champ, migré vers data.charges au besoin
+  Object.keys(data.mois).forEach(mk=>{
+    const m = data.mois[mk];
+    delete m.charges; // ancien champ, migré vers data.charges au besoin
+    // Ancien format (une seule vente par mois) → liste de ventes
+    if(!Array.isArray(m.ventes)){
+      m.ventes = [];
+      const q = Number(m.quantite)||0, p = Number(m.prixKg)||0;
+      if(q || p) m.ventes.push({ id: genId(), date: mk + '-01', quantite: q, prixKg: p });
+    }
+    delete m.quantite;
+    delete m.prixKg;
+  });
 }
-migrateData();
 
 function genId(){
   return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
@@ -460,6 +504,7 @@ function todayDateKey(){
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 }
+migrateData();
 let moisCourant = todayMonthKey();
 function monthOf(dateStr){ return (dateStr||'').slice(0,7); }
 function formatFCFA(n){
@@ -471,13 +516,26 @@ function libelleMois(mk){
   return `${noms[Number(m)-1]} ${y}`;
 }
 function ensureMois(mk){
-  if(!data.mois[mk]) data.mois[mk] = { quantite: 0, prixKg: 0 };
+  if(!data.mois[mk]) data.mois[mk] = { ventes: [] };
+  if(!Array.isArray(data.mois[mk].ventes)) data.mois[mk].ventes = [];
   return data.mois[mk];
 }
-function montantVentesMois(mk){
+function ventesDuMois(mk){
   const m = data.mois[mk];
-  if(!m) return 0;
-  return (Number(m.quantite)||0) * (Number(m.prixKg)||0);
+  return (m && Array.isArray(m.ventes)) ? m.ventes : [];
+}
+function montantVente(v){
+  return (Number(v.quantite)||0) * (Number(v.prixKg)||0);
+}
+function montantVentesMois(mk){
+  return ventesDuMois(mk).reduce((a,v)=>a+montantVente(v), 0);
+}
+function quantiteMois(mk){
+  return ventesDuMois(mk).reduce((a,v)=>a+(Number(v.quantite)||0), 0);
+}
+function prixMoyenMois(mk){
+  const q = quantiteMois(mk);
+  return q > 0 ? Math.round(montantVentesMois(mk) / q) : 0;
 }
 function chargesMois(mk){
   return data.charges
@@ -571,46 +629,114 @@ function renderDashboard(){
   `;
 }
 
-// --- Ventes du mois ---
+// --- Ventes du mois (plusieurs ventes possibles) ---
 function renderMoisCard(){
   const mk = moisCourant;
   const m = ensureMois(mk);
   const card = document.getElementById('moisCard');
-  const montant = montantVentesMois(mk);
-  const marge = margeMois(mk);
+  const [y, mo] = mk.split('-');
+  const dernierJour = new Date(Number(y), Number(mo), 0).getDate();
+  const minDate = `${mk}-01`, maxDate = `${mk}-${String(dernierJour).padStart(2,'0')}`;
+
+  const ventesHtml = m.ventes.length === 0
+    ? `<div class="empty" style="padding:16px 10px;">Aucune vente ce mois-ci.</div>`
+    : m.ventes.map((v, idx)=>`
+      <div class="vente-card" data-idx="${idx}">
+        <div class="vente-head">
+          <span class="vente-num">Vente ${idx+1}</span>
+          <span class="vente-sous-total">${formatFCFA(montantVente(v))}</span>
+          <button class="row-remove" title="Supprimer cette vente">✕</button>
+        </div>
+        <input type="date" class="v-date" min="${minDate}" max="${maxDate}" value="${v.date || ''}">
+        <div class="field-grid">
+          <div>
+            <span class="mini-label">Quantité (kg)</span>
+            <input type="number" class="v-quantite" placeholder="0" value="${v.quantite || ''}">
+          </div>
+          <div>
+            <span class="mini-label">Prix / kg (FCFA)</span>
+            <input type="number" class="v-prix" placeholder="0" value="${v.prixKg || ''}">
+          </div>
+        </div>
+      </div>
+    `).join('');
+
   card.innerHTML = `
     <p class="mois-card-title">${libelleMois(mk)}</p>
-    <div class="field-grid">
-      <div>
-        <span class="mini-label">Quantité vendue (kg)</span>
-        <input type="number" id="f-quantite" placeholder="0" value="${m.quantite || ''}">
-      </div>
-      <div>
-        <span class="mini-label">Prix moyen / kg (FCFA)</span>
-        <input type="number" id="f-prix" placeholder="0" value="${m.prixKg || ''}">
-      </div>
+    <div id="ventesList">${ventesHtml}</div>
+    <button class="addbtn" id="btnAddVente" style="margin-bottom:12px;">+ Ajouter une vente</button>
+    <div class="readout-box">
+      <span class="readout-label">Quantité totale</span>
+      <span class="readout-val leaf" id="ro-quantite"></span>
+    </div>
+    <div class="readout-box">
+      <span class="readout-label">Prix moyen / kg</span>
+      <span class="readout-val leaf" id="ro-prix"></span>
     </div>
     <div class="readout-box">
       <span class="readout-label">Montant des ventes</span>
-      <span class="readout-val income" id="ro-montant">${formatFCFA(montant)}</span>
+      <span class="readout-val income" id="ro-montant"></span>
     </div>
     <div class="readout-box">
       <span class="readout-label">Marge du mois</span>
-      <span class="readout-val ${marge>=0?'leaf':'expense'}" id="ro-marge">${formatFCFA(marge)}</span>
+      <span class="readout-val" id="ro-marge"></span>
     </div>
   `;
 
-  const refresh = ()=>{
+  const updateTotaux = ()=>{
+    const nb = m.ventes.length;
+    document.getElementById('ro-quantite').textContent = `${quantiteMois(mk).toLocaleString('fr-FR')} kg` + (nb > 1 ? ` (${nb} ventes)` : '');
+    document.getElementById('ro-prix').textContent = formatFCFA(prixMoyenMois(mk));
     document.getElementById('ro-montant').textContent = formatFCFA(montantVentesMois(mk));
     const mg = margeMois(mk);
     const roMarge = document.getElementById('ro-marge');
     roMarge.textContent = formatFCFA(mg);
     roMarge.className = 'readout-val ' + (mg>=0?'leaf':'expense');
-    scheduleSave();
-    renderDashboard();
   };
-  document.getElementById('f-quantite').addEventListener('input', (e)=>{ m.quantite = Number(e.target.value)||0; refresh(); });
-  document.getElementById('f-prix').addEventListener('input', (e)=>{ m.prixKg = Number(e.target.value)||0; refresh(); });
+  updateTotaux();
+
+  card.querySelectorAll('.vente-card').forEach(vc=>{
+    const idx = Number(vc.getAttribute('data-idx'));
+    const v = m.ventes[idx];
+    const refresh = ()=>{
+      vc.querySelector('.vente-sous-total').textContent = formatFCFA(montantVente(v));
+      updateTotaux();
+      scheduleSave();
+      renderDashboard();
+    };
+    vc.querySelector('.v-quantite').addEventListener('input', (e)=>{ v.quantite = Number(e.target.value)||0; refresh(); });
+    vc.querySelector('.v-prix').addEventListener('input', (e)=>{ v.prixKg = Number(e.target.value)||0; refresh(); });
+    vc.querySelector('.v-date').addEventListener('change', async (e)=>{
+      v.date = e.target.value;
+      const autreMois = monthOf(v.date);
+      if(v.date && autreMois !== mk){
+        // La date tombe dans un autre mois : on y déplace la vente
+        m.ventes.splice(idx, 1);
+        ensureMois(autreMois).ventes.push(v);
+      }
+      await saveData();
+      renderMoisCard(); renderDashboard();
+    });
+    vc.querySelector('.row-remove').addEventListener('click', async ()=>{
+      if((Number(v.quantite)||0) > 0 && !confirm('Supprimer cette vente ?')) return;
+      m.ventes.splice(idx, 1);
+      await saveData();
+      renderMoisCard(); renderDashboard();
+    });
+  });
+  document.getElementById('btnAddVente').addEventListener('click', addVente);
+}
+async function addVente(){
+  const mk = moisCourant;
+  const date = (mk === todayMonthKey()) ? todayDateKey() : mk + '-01';
+  const m = ensureMois(mk);
+  // Pré-remplit le prix avec celui de la vente précédente (souvent identique)
+  const dernier = m.ventes.length ? Number(m.ventes[m.ventes.length-1].prixKg)||0 : 0;
+  m.ventes.push({ id: genId(), date, quantite: 0, prixKg: dernier });
+  await saveData();
+  renderMoisCard(); renderDashboard();
+  const inputs = document.querySelectorAll('#ventesList .v-quantite');
+  if(inputs.length) inputs[inputs.length-1].focus();
 }
 
 // --- Charges (séparées, libellé libre) ---
@@ -762,7 +888,7 @@ function renderCharts(){
   }).join('');
 
   const chartQ = document.getElementById('chartQuantite');
-  const totalsQ = months.map(mk=> Number((data.mois[mk]||{}).quantite) || 0);
+  const totalsQ = months.map(mk=> quantiteMois(mk));
   const maxQ = Math.max(...totalsQ, 1);
   chartQ.innerHTML = months.map((mk,i)=>{
     const [y,mo] = mk.split('-');
@@ -777,7 +903,7 @@ function renderCharts(){
 // --- Historique ---
 function renderHistorique(){
   const list = document.getElementById('historiqueList');
-  const moisAvecVentes = Object.keys(data.mois).filter(mk=> (Number(data.mois[mk].quantite)||0) > 0);
+  const moisAvecVentes = Object.keys(data.mois).filter(mk=> ventesDuMois(mk).length > 0);
   const moisAvecCharges = [...new Set(data.charges.map(c=>monthOf(c.date)).filter(Boolean))];
   const moisTries = [...new Set([...moisAvecVentes, ...moisAvecCharges])].sort((a,b)=> a < b ? 1 : -1);
   if(moisTries.length === 0){
@@ -785,14 +911,15 @@ function renderHistorique(){
     return;
   }
   list.innerHTML = moisTries.map(mk=>{
-    const m = data.mois[mk] || { quantite: 0, prixKg: 0 };
+    const ventes = ventesDuMois(mk);
     const montant = montantVentesMois(mk);
     const ch = chargesMois(mk);
     const marge = margeMois(mk);
     return `
     <div class="log-row">
       <div class="log-date">${libelleMois(mk)}</div>
-      <div>${(Number(m.quantite)||0).toLocaleString('fr-FR')} kg × ${(Number(m.prixKg)||0).toLocaleString('fr-FR')} FCFA/kg → <span class="log-amount income">${formatFCFA(montant)}</span> · charges <span class="log-amount expense">${formatFCFA(ch)}</span></div>
+      <div>${quantiteMois(mk).toLocaleString('fr-FR')} kg × ${prixMoyenMois(mk).toLocaleString('fr-FR')} FCFA/kg${ventes.length > 1 ? ' (moy.)' : ''} → <span class="log-amount income">${formatFCFA(montant)}</span> · charges <span class="log-amount expense">${formatFCFA(ch)}</span>
+        ${ventes.length > 1 ? `<div class="log-sub">${ventes.length} ventes : ${ventes.slice().sort((a,b)=> (a.date||'') < (b.date||'') ? -1 : 1).map(v=>`${(v.date||'').slice(8,10) || '?'}/${mk.slice(5,7)} · ${(Number(v.quantite)||0).toLocaleString('fr-FR')} kg × ${(Number(v.prixKg)||0).toLocaleString('fr-FR')}`).join(' — ')}</div>` : ''}</div>
       <div class="log-amount leaf">${formatFCFA(marge)}</div>
     </div>
   `;
